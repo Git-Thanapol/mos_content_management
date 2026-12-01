@@ -49,13 +49,14 @@
                             <label class="form-label fw-bold" style="font-size:.72rem;color:#475569">รูปสินค้า</label>
                             {% if instance and instance.image %}
                             <div class="d-flex align-items-center gap-3 mb-2">
-                                <img src="{{ instance.image.url }}"
-                                     class="rounded-3"
+                                <img src="{{ instance.image.url }}" title="คลิกเพื่อดูรูปขนาดใหญ่"
+                                     class="zoomable rounded-3"
                                      style="width:72px;height:72px;object-fit:cover;border:2px solid #e2e8f0">
                                 <div style="font-size:.72rem;color:#64748b">รูปปัจจุบัน — เลือกไฟล์ใหม่เพื่อเปลี่ยน</div>
                             </div>
                             {% endif %}
                             {{ form.image }}
+                            {% for e in form.image.errors %}<div class="text-danger mt-1" style="font-size:.72rem">{{ e }}</div>{% endfor %}
                         </div>
                     </div>
 

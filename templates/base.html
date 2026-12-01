@@ -21,6 +21,15 @@
         .table td { vertical-align: middle; }
         #toast-container { position: fixed; top: 1.5rem; right: 1.5rem; z-index: 9999; min-width: 280px; }
         .modal-overlay { background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+        img.zoomable { cursor: zoom-in; transition: filter .12s; }
+        img.zoomable:hover { filter: brightness(.9); }
+        #img-lightbox { position: fixed; inset: 0; z-index: 10050; display: none; align-items: center; justify-content: center;
+                        background: rgba(15,23,42,.88); cursor: zoom-out; padding: 2.5rem 1rem; }
+        #img-lightbox.show { display: flex; }
+        #img-lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: .5rem; background: #fff;
+                            box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+        #img-lightbox .lb-close { position: absolute; top: .75rem; right: 1rem; color: #fff; font-size: 1.6rem; background: none; border: 0; line-height: 1; }
+        #img-lightbox .lb-open { position: absolute; bottom: .75rem; left: 50%; transform: translateX(-50%); color: #e2e8f0; font-size: .75rem; text-decoration: none; }
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     </style>
@@ -80,6 +89,13 @@
 <!-- Toast container -->
 <div id="toast-container"></div>
 
+<!-- Image lightbox: click any <img class="zoomable"> to view it full size -->
+<div id="img-lightbox" role="dialog" aria-label="ดูรูปขนาดใหญ่">
+    <button type="button" class="lb-close" aria-label="ปิด"><i class="fa-solid fa-xmark"></i></button>
+    <img alt="">
+    <a class="lb-open" target="_blank" rel="noopener"><i class="fa-solid fa-up-right-from-square me-1"></i>เปิดรูปในแท็บใหม่</a>
+</div>
+
 <main class="container-fluid px-3 px-md-4 py-4" style="max-width:1700px">
     {% block content %}{% endblock %}
 </main>
@@ -123,6 +139,28 @@ function copyText(text, msg) {
         fallback();
     }
 }
+
+// Lightbox — delegated, so it also works for rows/modals swapped in by HTMX
+(function () {
+    const box = document.getElementById('img-lightbox');
+    const big = box.querySelector('img');
+    const link = box.querySelector('.lb-open');
+    function close() { box.classList.remove('show'); big.removeAttribute('src'); }
+    document.addEventListener('click', function (e) {
+        const t = e.target.closest('img.zoomable');
+        if (t) {
+            e.preventDefault(); e.stopPropagation();
+            const src = t.dataset.zoom || t.currentSrc || t.src;
+            big.src = src; link.href = src;
+            box.classList.add('show');
+            return;
+        }
+        if (box.classList.contains('show') && !e.target.closest('.lb-open')) close();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && box.classList.contains('show')) { e.stopPropagation(); close(); }
+    }, true);
+})();
 
 function closeAllModals() {
     // Hide any open Bootstrap modal instances

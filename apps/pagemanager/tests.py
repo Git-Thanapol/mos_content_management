@@ -357,3 +357,47 @@ class PM22_CategoryAdsStockTests(TestCase):
         self.assertEqual(PageStockItem.objects.filter(page=self.own).count(), 1)
         self.assertContains(r, "SP001")
         self.assertEqual(self.c.get(f"/pagemanager/{self.other.pk}/stock/htmx/body/").status_code, 404)
+
+
+class PM30_PostImageTests(TestCase):
+    """Post image upload + JST fallback image in the post table."""
+
+    def setUp(self):
+        import tempfile
+        from django.test import override_settings
+        self._ov = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self._ov.enable()
+        self.addCleanup(self._ov.disable)
+        make_user("pm_img", groups=["access_pagemanager", "supervisor"])
+        self.page = make_page("Img Page", "555123")
+        self.c = Client()
+        self.c.login(username="pm_img", password="testpass123")
+
+    def _img(self, name, fmt):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = io.BytesIO()
+        Image.new("RGB", (8, 8), (10, 90, 200)).save(buf, format=fmt)
+        return SimpleUploadedFile(name, buf.getvalue(), content_type=f"image/{fmt.lower()}")
+
+    def test_upload_formats_and_display(self):
+        for i, (name, fmt) in enumerate([("a.png", "PNG"), ("b.jpg", "JPEG"), ("c.webp", "WEBP"), ("ภาพ โพสต์.jpg", "JPEG")]):
+            with self.subTest(name=name):
+                r = self.c.post(f"/pagemanager/{self.page.pk}/posts/add/", {
+                    "post_id": f"90000{i}", "post_date": "2025-01-01", "product_code": "",
+                    "product_name": "", "image": self._img(name, fmt),
+                }, HTTP_HX_REQUEST="true")
+                self.assertContains(r, "toast-trigger")
+                post = PagePost.objects.get(post_id=f"90000{i}")
+                self.assertTrue(post.image and post.image.storage.exists(post.image.name))
+                rows = self.c.get(f"/pagemanager/{self.page.pk}/posts/htmx/rows/")
+                self.assertContains(rows, post.image.url)
+
+    def test_jst_image_fallback_when_no_upload(self):
+        from unittest.mock import patch
+        PagePost.objects.create(page=self.page, post_id="777", post_date=date(2025, 1, 1), product_code="SP016")
+        with patch("apps.pagemanager.views.jst_images", return_value={"SP016": "http://jst/media/products/SP016.jpg"}):
+            rows = self.c.get(f"/pagemanager/{self.page.pk}/posts/htmx/rows/")
+        self.assertContains(rows, "http://jst/media/products/SP016.jpg")
+        self.assertContains(rows, "zoomable")

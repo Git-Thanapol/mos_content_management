@@ -124,11 +124,9 @@
                     <div class="row g-2 mt-2">
                         {% for slip in slips %}
                         <div class="col-6">
-                            <a href="{{ slip.image.url }}" target="_blank" class="d-block">
-                                <img src="{{ slip.image.url }}"
-                                     class="img-thumbnail w-100"
-                                     style="height:100px;object-fit:cover;border-radius:.5rem">
-                            </a>
+                            <img src="{{ slip.image.url }}" title="คลิกเพื่อดูรูปขนาดใหญ่"
+                                 class="zoomable img-thumbnail w-100"
+                                 style="height:100px;object-fit:cover;border-radius:.5rem">
                         </div>
                         {% endfor %}
                     </div>

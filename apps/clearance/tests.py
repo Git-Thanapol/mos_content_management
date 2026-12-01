@@ -5,7 +5,7 @@ Test IDs: CL-01 … CL-25
 import json
 from unittest.mock import patch, MagicMock
 
-from django.test import TestCase, Client
+from django.test import TestCase, Client, SimpleTestCase, override_settings
 
 from apps.core.test_utils import make_user
 from apps.clearance.models import ClearanceProduct, ClearancePromo
@@ -316,3 +316,29 @@ class CL27_JstHtmxHelperTests(CL_ViewBase):
         }
         r = self.c.get("/clearance/htmx/jst-fields/?code=SP999")
         self.assertEqual(r.status_code, 200)
+
+
+class JstImageUrlTest(SimpleTestCase):
+    """JST image paths are MEDIA_ROOT-relative → <base>/media/<percent-encoded path>."""
+
+    @override_settings(JST_BASE_URL="http://jst.example:8001/", JST_MEDIA_URL="/media/")
+    def test_builds_media_url(self):
+        from apps.clearance.jst import _build_image_url
+        self.assertEqual(_build_image_url("products/SP016.jpg"),
+                         "http://jst.example:8001/media/products/SP016.jpg")
+        self.assertEqual(_build_image_url("/media/products/SP016.jpg"),
+                         "http://jst.example:8001/media/products/SP016.jpg")
+
+    @override_settings(JST_BASE_URL="http://jst.example:8001", JST_MEDIA_URL="/media/")
+    def test_encodes_thai_and_spaces(self):
+        from apps.clearance.jst import _build_image_url
+        self.assertEqual(_build_image_url("products/SP005-30 ซม.jpg"),
+                         "http://jst.example:8001/media/products/SP005-30%20%E0%B8%8B%E0%B8%A1.jpg")
+
+    @override_settings(JST_BASE_URL="", JST_MEDIA_URL="/media/")
+    def test_empty_without_base_or_path(self):
+        from apps.clearance.jst import _build_image_url
+        self.assertEqual(_build_image_url("products/x.jpg"), "")
+        with self.settings(JST_BASE_URL="http://jst.example"):
+            self.assertEqual(_build_image_url(None), "")
+            self.assertEqual(_build_image_url("https://cdn.example/x.jpg"), "https://cdn.example/x.jpg")

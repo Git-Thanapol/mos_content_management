@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST, require_http_methods
 
-from apps.clearance.jst import enrich, search_products
+from apps.clearance.jst import enrich, images as jst_images, search_products
 from apps.core.access import system_required
 from apps.producttest.models import Employee
 
@@ -210,7 +210,11 @@ def _stock_context(page):
     codes = sorted({i.product_code for i in items})
     jst_data = enrich(codes) if codes else {}
     rows = [
-        {"item": it, "stock": jst_data.get(it.product_code, {}).get("stock", "-")}
+        {
+            "item": it,
+            "stock": jst_data.get(it.product_code, {}).get("stock", "-"),
+            "image": jst_data.get(it.product_code, {}).get("image", ""),
+        }
         for it in items
     ]
     # dropdown = page SKUs plus codes already used by rows (rows are kept when a SKU is removed)
@@ -380,8 +384,14 @@ def post_table_partial(request, page_pk):
     if search:
         qs = qs.filter(Q(post_id__icontains=search) | Q(product_code__icontains=search))
 
+    posts = list(qs)
+    # Posts without an uploaded image fall back to the product image from JST
+    img_map = jst_images({p.product_code for p in posts if p.product_code and not p.image})
+    for p in posts:
+        p.jst_image = "" if p.image else img_map.get(p.product_code, "")
+
     return render(request, "pagemanager/partials/post_rows.html", {
-        "posts": list(qs),
+        "posts": posts,
         "page": page,
         "is_supervisor": is_supervisor(request.user),
     })

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from typing import Sequence
+from urllib.parse import quote
 
 from django.conf import settings
 
@@ -17,12 +18,45 @@ _FALLBACK = {"name": "-", "stock": "-", "cost": "-", "last_order_date": None, "i
 
 
 def _build_image_url(path: str | None) -> str:
+    """
+    JST stores the ImageField path relative to its MEDIA_ROOT (e.g. "products/SP016.jpg"),
+    so the public URL is  <JST_BASE_URL><JST_MEDIA_URL><path>  with the path percent-encoded
+    (file names often contain Thai characters / spaces).
+    """
     if not path:
         return ""
+    path = str(path).strip()
+    if path.startswith(("http://", "https://")):
+        return path
     base = getattr(settings, "JST_BASE_URL", "").rstrip("/")
     if not base:
         return ""
-    return f"{base}{path}"
+    media = "/" + getattr(settings, "JST_MEDIA_URL", "/media/").strip("/") + "/"
+    if media == "//":
+        media = "/"
+    path = path.lstrip("/")
+    if path.startswith(media.lstrip("/")) and media != "/":
+        path = path[len(media) - 1:]
+    return f"{base}{media}{quote(path, safe='/')}"
+
+
+def images(codes: Sequence[str]) -> dict[str, str]:
+    """Map JST product_code → image URL (one light query). Empty dict on error."""
+    codes = [c for c in codes if c]
+    if not codes:
+        return {}
+    try:
+        from .jst_models import JstMasterItem
+
+        rows = (
+            JstMasterItem.objects.using("jst")
+            .filter(product_code__in=codes)
+            .values_list("product_code", "image")
+        )
+        return {code: url for code, img in rows if (url := _build_image_url(img))}
+    except Exception as exc:
+        logger.warning("JST images failed: %s", exc)
+        return {}
 
 
 def _fallback_map(codes: Sequence[str]) -> dict:

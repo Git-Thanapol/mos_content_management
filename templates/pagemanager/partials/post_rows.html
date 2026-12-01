@@ -5,7 +5,15 @@
     <td class="px-3 text-muted" style="font-size:.78rem">{{ forloop.counter|stringformat:"02d" }}</td>
     <td class="px-3 text-center">
         {% if post.image %}
-        <img src="{{ post.image.url }}" style="width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0">
+        <img src="{{ post.image.url }}" loading="lazy" alt="" title="คลิกเพื่อดูรูปขนาดใหญ่" class="zoomable" style="width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0">
+        {% elif post.jst_image %}
+        {# no uploaded image → fall back to the product image from JST #}
+        <img src="{{ post.jst_image }}" loading="lazy" alt="{{ post.product_code }}" title="รูปสินค้าจาก JST — คลิกเพื่อดูรูปขนาดใหญ่" class="zoomable" style="width:38px;height:38px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0"
+             onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none')">
+        <div class="d-none d-inline-flex align-items-center justify-content-center rounded-2 border"
+             style="width:38px;height:38px;background:#f8fafc;color:#94a3b8">
+            <i class="fa-regular fa-image"></i>
+        </div>
         {% else %}
         <div class="d-inline-flex align-items-center justify-content-center rounded-2 border"
              style="width:38px;height:38px;background:#f8fafc;color:#94a3b8">

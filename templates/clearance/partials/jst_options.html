@@ -5,6 +5,7 @@
      onmouseover="this.style.background='#f1f5f9'"
      onmouseout="this.style.background=''"
      onclick="selectJstProduct('{{ item.product_code|escapejs }}', '{{ item.name|escapejs }}')">
+    {% if item.image %}<img src="{{ item.image }}" loading="lazy" alt="" class="rounded-1 me-2" style="width:28px;height:28px;object-fit:cover;border:1px solid #e2e8f0" onerror="this.remove()">{% endif %}
     <span class="fw-bold font-monospace text-danger me-2">{{ item.product_code }}</span>
     <span class="text-muted">{{ item.name }}</span>
 </div>

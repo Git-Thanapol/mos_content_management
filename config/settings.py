@@ -91,6 +91,8 @@ DATABASE_ROUTERS = ["apps.clearance.routers.JstRouter"]
 
 # Base URL of the JST web server for serving product images (e.g. http://192.168.1.100:8080)
 JST_BASE_URL = config("JST_BASE_URL", default="")
+# URL prefix JST serves uploaded media under (its Django MEDIA_URL)
+JST_MEDIA_URL = config("JST_MEDIA_URL", default="/media/")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

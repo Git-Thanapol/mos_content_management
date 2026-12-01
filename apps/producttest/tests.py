@@ -367,3 +367,54 @@ class PT31_ReportLockedToCurrentUser(PT_ViewBase):
         emp.save()
         emp.refresh_from_db()
         self.assertEqual(emp.nickname, "เล็ก")
+
+
+def _img(name, fmt):
+    import io
+    from PIL import Image
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (200, 30, 30)).save(buf, format=fmt)
+    return SimpleUploadedFile(name, buf.getvalue(), content_type=f"image/{fmt.lower()}")
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class PT_ImageUploadTests(PT_ViewBase):
+    """Product image upload: every common format, Thai file names, bad files."""
+
+    def _post(self, pid, image):
+        return self.c.post("/producttest/products/add/", {
+            "pid": pid, "name": "Img " + pid, "upload_date": "2025-06-01",
+            "manual_status": "", "prices_json": "[]", "pages_json": "[]", "image": image,
+        }, HTTP_HX_REQUEST="true")
+
+    def test_upload_common_formats(self):
+        cases = [("a.png", "PNG"), ("b.jpg", "JPEG"), ("c.webp", "WEBP"), ("d.gif", "GIF"),
+                 ("รูป สินค้า ทดสอบ.png", "PNG")]
+        for i, (name, fmt) in enumerate(cases):
+            with self.subTest(name=name):
+                r = self._post(f"IMG{i}", _img(name, fmt))
+                self.assertContains(r, "toast-trigger")
+                p = TestProduct.objects.get(pid=f"IMG{i}")
+                self.assertTrue(p.image and p.image.storage.exists(p.image.name))
+                rows = self.c.get("/producttest/htmx/products/")
+                self.assertContains(rows, p.image.url)
+                self.assertContains(rows, "zoomable")
+
+    def test_invalid_image_shows_error(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        bad = SimpleUploadedFile("bad.png", b"not an image", content_type="image/png")
+        r = self._post("IMGBAD", bad)
+        self.assertFalse(TestProduct.objects.filter(pid="IMGBAD").exists())
+        self.assertContains(r, "text-danger")
+
+    def test_slip_upload_multiple(self):
+        p = make_product("SLIP1")
+        r = self.sc.post(f"/producttest/supervisor/{p.pk}/manage/", {
+            "orders": 1, "sales": 100, "ads": 10, "profit": 50,
+            "total": 100, "status": Commission.STATUS_PAID, "note": "",
+            "manual_status": TestProduct.STATUS_PASS,
+            "slips": [_img("s1.jpg", "JPEG"), _img("s2.png", "PNG")],
+        }, HTTP_HX_REQUEST="true")
+        self.assertContains(r, "toast-trigger")
+        self.assertEqual(CommissionSlip.objects.filter(commission__product=p).count(), 2)

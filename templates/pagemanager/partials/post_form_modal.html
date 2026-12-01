@@ -23,7 +23,7 @@
                             <label class="form-label fw-semibold small">รูป</label>
                             {{ form.image }}
                             {% if instance and instance.image %}
-                            <div class="mt-1"><img src="{{ instance.image.url }}" style="height:48px;border-radius:6px;border:1px solid #e2e8f0"></div>
+                            <div class="mt-1"><img src="{{ instance.image.url }}" title="คลิกเพื่อดูรูปขนาดใหญ่" class="zoomable" style="height:48px;border-radius:6px;border:1px solid #e2e8f0"></div>
                             {% endif %}
                         </div>
                         <div class="col-sm-6">

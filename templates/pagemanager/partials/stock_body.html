@@ -16,7 +16,7 @@
     <div class="table-responsive">
         <table class="table table-hover mb-0 align-middle">
             <thead style="background:#f1f5f9"><tr class="small text-uppercase">
-                <th class="px-3" style="width:60px">No.</th><th class="px-3" style="width:260px">SKU</th>
+                <th class="px-3" style="width:60px">No.</th><th class="px-3 text-center" style="width:70px">รูป</th><th class="px-3" style="width:260px">SKU</th>
                 <th class="px-3 text-center" style="width:140px">จำนวน (JST)</th><th class="px-3">หมายเหตุ</th>
                 <th class="px-3 text-center" style="width:80px">ลบ</th>
             </tr></thead>
@@ -24,6 +24,18 @@
                 {% for r in rows %}
                 <tr>
                     <td class="px-3 text-muted">{{ forloop.counter|stringformat:"02d" }}</td>
+                    <td class="px-3 text-center">
+                        {% if r.image %}
+                        <img src="{{ r.image }}" loading="lazy" alt="{{ r.item.product_code }}" title="คลิกเพื่อดูรูปขนาดใหญ่" class="zoomable rounded-2"
+                             style="width:38px;height:38px;object-fit:cover;border:1px solid #e2e8f0"
+                             onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none')">
+                        <div class="d-none d-inline-flex align-items-center justify-content-center rounded-2 border"
+                             style="width:38px;height:38px;background:#f8fafc;color:#94a3b8"><i class="fa-regular fa-image"></i></div>
+                        {% else %}
+                        <div class="d-inline-flex align-items-center justify-content-center rounded-2 border"
+                             style="width:38px;height:38px;background:#f8fafc;color:#94a3b8"><i class="fa-regular fa-image"></i></div>
+                        {% endif %}
+                    </td>
                     <td class="px-3">
                         <select name="product_code" class="form-select form-select-sm"
                                 hx-post="{% url 'pagemanager:stock_update' page.pk r.item.pk %}" hx-trigger="change"
@@ -46,7 +58,7 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5" class="text-center text-muted py-5">ไม่มีรายการสินค้า กรุณากด "เพิ่มรายการ"</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-5">ไม่มีรายการสินค้า กรุณากด "เพิ่มรายการ"</td></tr>
                 {% endfor %}
             </tbody>
         </table>
