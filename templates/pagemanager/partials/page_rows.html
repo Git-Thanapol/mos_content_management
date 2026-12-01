@@ -3,6 +3,34 @@
     onmouseover="this.style.background='#f8fafc'"
     onmouseout="this.style.background=''">
     <td class="px-3 text-muted" style="font-size:.78rem">{{ forloop.counter|stringformat:"02d" }}</td>
+    <td class="px-2 text-center">
+        {# Inline image: click thumbnail to enlarge; camera = upload/replace; x = remove #}
+        <form class="d-inline-flex align-items-center gap-1 m-0"
+              hx-post="{% url 'pagemanager:page_image_set' page.pk %}" hx-encoding="multipart/form-data"
+              hx-trigger="change" hx-target="#modal-container" hx-swap="innerHTML">
+            {% if page.image %}
+            <img src="{{ page.image.url }}" loading="lazy" alt="{{ page.page_name }}" title="คลิกเพื่อดูรูปขนาดใหญ่" class="zoomable"
+                 style="width:40px;height:40px;object-fit:cover;border-radius:8px;border:1px solid #e2e8f0">
+            <div class="d-flex flex-column" style="gap:2px">
+                <label class="btn btn-light m-0" style="padding:0 .25rem;font-size:.62rem;line-height:1.4" title="เปลี่ยนรูป">
+                    <i class="fa-solid fa-camera"></i>
+                    <input type="file" name="image" accept="image/*" hidden>
+                </label>
+                <button type="button" class="btn btn-light text-danger" style="padding:0 .25rem;font-size:.62rem;line-height:1.4" title="ลบรูป"
+                        hx-post="{% url 'pagemanager:page_image_set' page.pk %}" hx-vals='{"clear": "1"}' hx-trigger="click"
+                        hx-target="#modal-container" hx-swap="innerHTML" hx-confirm="ลบรูปของเพจนี้?">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            {% else %}
+            <label class="d-inline-flex align-items-center justify-content-center m-0" title="เพิ่มรูป"
+                   style="width:40px;height:40px;border-radius:8px;border:1px dashed #94a3b8;background:#f8fafc;color:#64748b;cursor:pointer">
+                <i class="fa-solid fa-camera" style="font-size:.8rem"></i>
+                <input type="file" name="image" accept="image/*" hidden>
+            </label>
+            {% endif %}
+        </form>
+    </td>
     <td class="px-3" style="max-width:210px">
         <div class="d-flex flex-wrap gap-1">
             {% for sku in page.skus.all %}
@@ -119,7 +147,7 @@
 </tr>
 {% empty %}
 <tr>
-    <td colspan="14" class="text-center py-5 text-muted">
+    <td colspan="15" class="text-center py-5 text-muted">
         <i class="fa-solid fa-inbox fa-2x mb-2 d-block opacity-30"></i>
         ไม่พบข้อมูลที่ค้นหา
     </td>

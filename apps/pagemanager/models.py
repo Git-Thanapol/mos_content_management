@@ -57,6 +57,7 @@ class FacebookPage(models.Model):
         related_name="pages", verbose_name="หมวดหมู่",
     )
     note = models.TextField(blank=True, verbose_name="หมายเหตุ")
+    image = models.ImageField(upload_to="pagemanager/pages/", null=True, blank=True, verbose_name="รูป")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

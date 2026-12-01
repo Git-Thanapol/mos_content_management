@@ -121,6 +121,41 @@ def page_category_set(request, pk):
     return HttpResponse('<div class="toast-trigger" data-message="อัปเดตหมวดหมู่เรียบร้อย"></div>')
 
 
+@system_required("pagemanager")
+@require_POST
+def page_image_set(request, pk):
+    """Inline image upload / removal on the page list. Owner-scoped via visible_pages."""
+    from django import forms
+
+    page = get_object_or_404(visible_pages(request.user), pk=pk)
+
+    def toast(msg, kind="success"):
+        resp = HttpResponse(f'<div class="toast-trigger" data-message="{msg}" data-type="{kind}"></div>')
+        if kind == "success":
+            resp["HX-Trigger"] = "pages-changed"
+        return resp
+
+    if request.POST.get("clear"):
+        if page.image:
+            page.image.delete(save=False)
+        page.image = None
+        page.save(update_fields=["image", "updated_at"])
+        return toast("ลบรูปเรียบร้อย")
+
+    field = forms.ImageField()
+    try:
+        image = field.clean(request.FILES.get("image"))
+    except forms.ValidationError:
+        return toast("ไฟล์นี้ไม่ใช่รูปภาพที่รองรับ กรุณาเลือกไฟล์ใหม่", "error")
+
+    old = page.image.name if page.image else None
+    page.image = image
+    page.save(update_fields=["image", "updated_at"])
+    if old and old != page.image.name:
+        page.image.storage.delete(old)
+    return toast("อัปโหลดรูปเรียบร้อย")
+
+
 # ── Categories (supervisor only) ─────────────────────────────────────────────
 
 def _category_modal(request, body=False):

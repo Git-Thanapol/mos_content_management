@@ -19,6 +19,7 @@ urlpatterns = [
     path("htmx/categories/add/", views.category_add, name="category_add"),
     path("htmx/categories/<int:pk>/delete/", views.category_delete, name="category_delete"),
     path("<int:pk>/category/", views.page_category_set, name="page_category_set"),
+    path("<int:pk>/image/", views.page_image_set, name="page_image_set"),
     path("<int:pk>/ads/", views.ads_modal, name="ads_modal"),
     path("<int:pk>/ads/save/", views.ads_save, name="ads_save"),
     path("<int:pk>/ads/<int:ads_pk>/delete/", views.ads_delete, name="ads_delete"),

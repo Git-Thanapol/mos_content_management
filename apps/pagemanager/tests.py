@@ -401,3 +401,64 @@ class PM30_PostImageTests(TestCase):
             rows = self.c.get(f"/pagemanager/{self.page.pk}/posts/htmx/rows/")
         self.assertContains(rows, "http://jst/media/products/SP016.jpg")
         self.assertContains(rows, "zoomable")
+
+
+class PM31_PageImageTests(TestCase):
+    """Inline page image on the page list: owners upload/replace/remove, others get 404."""
+
+    def setUp(self):
+        import tempfile
+        from django.test import override_settings
+        self._ov = override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+        self._ov.enable()
+        self.addCleanup(self._ov.disable)
+        emp_a, emp_b = make_employee("Img A"), make_employee("Img B")
+        emp_a.user = make_user("pm31_a", groups=["access_pagemanager"])
+        emp_a.save()
+        self.own = make_page("Own Img", "410001", owners=[emp_a])
+        self.other = make_page("Other Img", "410002", owners=[emp_b])
+        self.c = Client()
+        self.c.login(username="pm31_a", password="testpass123")
+
+    def _img(self, name="p.jpg", fmt="JPEG"):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = io.BytesIO()
+        Image.new("RGB", (8, 8), (10, 200, 90)).save(buf, format=fmt)
+        return SimpleUploadedFile(name, buf.getvalue(), content_type=f"image/{fmt.lower()}")
+
+    def test_owner_uploads_replaces_and_removes(self):
+        url = f"/pagemanager/{self.own.pk}/image/"
+        r = self.c.post(url, {"image": self._img("รูป เพจ.jpg")})
+        self.assertContains(r, "อัปโหลดรูปเรียบร้อย")
+        self.assertEqual(r["HX-Trigger"], "pages-changed")
+        self.own.refresh_from_db()
+        first = self.own.image.name
+        self.assertTrue(self.own.image.storage.exists(first))
+        rows = self.c.get("/pagemanager/htmx/rows/")
+        self.assertContains(rows, self.own.image.url)
+        self.assertContains(rows, "zoomable")
+
+        self.c.post(url, {"image": self._img("new.png", "PNG")})
+        self.own.refresh_from_db()
+        self.assertNotEqual(self.own.image.name, first)
+        self.assertFalse(self.own.image.storage.exists(first))
+
+        second = self.own.image.name
+        self.c.post(url, {"clear": "1"})
+        self.own.refresh_from_db()
+        self.assertFalse(self.own.image)
+        self.assertFalse(FacebookPage._meta.get_field("image").storage.exists(second))
+
+    def test_invalid_file_rejected(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        r = self.c.post(f"/pagemanager/{self.own.pk}/image/",
+                        {"image": SimpleUploadedFile("x.png", b"nope", content_type="image/png")})
+        self.assertContains(r, 'data-type="error"')
+        self.own.refresh_from_db()
+        self.assertFalse(self.own.image)
+
+    def test_non_owner_404(self):
+        r = self.c.post(f"/pagemanager/{self.other.pk}/image/", {"image": self._img()})
+        self.assertEqual(r.status_code, 404)
